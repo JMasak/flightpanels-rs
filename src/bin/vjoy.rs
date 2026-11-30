@@ -14,8 +14,36 @@ fn get_button_state(state: bool) -> ButtonState {
     }
 }
 
-fn update_button(device: &mut Device, button: u8, state: bool) {
+fn update_button(device: &mut Device, state: bool, button: u8) {
     _ = device.set_button(button, get_button_state(state));
+}
+
+fn update_2way_switch(device: &mut Device, state: bool, button1: u8, button2: u8) {
+    _ = device.set_button(button1, get_button_state(state));
+    _ = device.set_button(button2, get_button_state(!state));
+}
+
+fn update_3way_switch(
+    device: &mut Device,
+    state1: bool,
+    state2: bool,
+    button1: u8,
+    button2: u8,
+    button3: u8,
+) {
+    if state1 {
+        _ = device.set_button(button1, ButtonState::Pressed);
+        _ = device.set_button(button2, ButtonState::Released);
+        _ = device.set_button(button3, ButtonState::Released);
+    } else if state2 {
+        _ = device.set_button(button1, ButtonState::Released);
+        _ = device.set_button(button2, ButtonState::Pressed);
+        _ = device.set_button(button3, ButtonState::Released);
+    } else {
+        _ = device.set_button(button1, ButtonState::Released);
+        _ = device.set_button(button2, ButtonState::Released);
+        _ = device.set_button(button3, ButtonState::Pressed);
+    }
 }
 
 fn set_range(device: &mut Device, buttons: std::ops::Range<i32>, state: bool) {
@@ -52,104 +80,161 @@ fn main() {
                 Ok(state) => {
                     if let Ok(device) = vjoy.get_device_state_mut(1) {
                         if state.multi_panel_initialized {
-                            update_button(device, 1, state.multi_panel_state.ap());
-                            update_button(device, 2, state.multi_panel_state.hdg());
-                            update_button(device, 3, state.multi_panel_state.nav());
-                            update_button(device, 4, state.multi_panel_state.ias());
-                            update_button(device, 5, state.multi_panel_state.alt());
-                            update_button(device, 6, state.multi_panel_state.vs());
-                            update_button(device, 7, state.multi_panel_state.apr());
-                            update_button(device, 8, state.multi_panel_state.rev());
-                            update_button(device, 9, state.multi_panel_state.jog_inc());
-                            update_button(device, 10, state.multi_panel_state.jog_dec());
-                            update_button(device, 11, state.multi_panel_state.auto_throttle());
-                            update_button(device, 12, state.multi_panel_state.flaps_up());
-                            update_button(device, 13, state.multi_panel_state.flaps_down());
-                            update_button(device, 14, state.multi_panel_state.pitch_up());
-                            update_button(device, 15, state.multi_panel_state.pitch_down());
-                            set_range(device, 16..21, false);
+                            update_button(device, state.multi_panel_state.ap(), 1);
+                            update_button(device, state.multi_panel_state.hdg(), 2);
+                            update_button(device, state.multi_panel_state.nav(), 3);
+                            update_button(device, state.multi_panel_state.ias(), 4);
+                            update_button(device, state.multi_panel_state.alt(), 5);
+                            update_button(device, state.multi_panel_state.vs(), 6);
+                            update_button(device, state.multi_panel_state.apr(), 7);
+                            update_button(device, state.multi_panel_state.rev(), 8);
+                            update_button(device, state.multi_panel_state.jog_inc(), 9);
+                            update_button(device, state.multi_panel_state.jog_dec(), 10);
+                            update_2way_switch(
+                                device,
+                                state.multi_panel_state.auto_throttle(),
+                                11,
+                                12,
+                            );
+                            update_3way_switch(
+                                device,
+                                state.multi_panel_state.flaps_up(),
+                                state.multi_panel_state.flaps_down(),
+                                13,
+                                14,
+                                15,
+                            );
+                            update_button(device, state.multi_panel_state.pitch_up(), 16);
+                            update_button(device, state.multi_panel_state.pitch_down(), 17);
+                            set_range(device, 18..23, false);
                             match state.multi_panel_state.selector() {
-                                SettingSelection::ALT => update_button(device, 16, true),
-                                SettingSelection::VS => update_button(device, 17, true),
-                                SettingSelection::IAS => update_button(device, 18, true),
-                                SettingSelection::HDG => update_button(device, 19, true),
-                                SettingSelection::CRS => update_button(device, 20, true),
+                                SettingSelection::ALT => update_button(device, true, 18),
+                                SettingSelection::VS => update_button(device, true, 19),
+                                SettingSelection::IAS => update_button(device, true, 20),
+                                SettingSelection::HDG => update_button(device, true, 21),
+                                SettingSelection::CRS => update_button(device, true, 22),
                                 SettingSelection::Invalid => (),
                             }
                         }
                         if state.radio_panel_initialized {
-                            set_range(device, 21..28, false);
+                            set_range(device, 23..30, false);
                             match state.radio_panel_state.selector1() {
-                                ComSelection::COM1 => update_button(device, 21, true),
-                                ComSelection::COM2 => update_button(device, 22, true),
-                                ComSelection::NAV1 => update_button(device, 23, true),
-                                ComSelection::NAV2 => update_button(device, 24, true),
-                                ComSelection::ADF => update_button(device, 25, true),
-                                ComSelection::DME => update_button(device, 26, true),
-                                ComSelection::XPDR => update_button(device, 27, true),
+                                ComSelection::COM1 => update_button(device, true, 24),
+                                ComSelection::COM2 => update_button(device, true, 25),
+                                ComSelection::NAV1 => update_button(device, true, 26),
+                                ComSelection::NAV2 => update_button(device, true, 27),
+                                ComSelection::ADF => update_button(device, true, 28),
+                                ComSelection::DME => update_button(device, true, 29),
+                                ComSelection::XPDR => update_button(device, true, 30),
                                 ComSelection::Invalid => (),
                             }
-                            update_button(device, 28, state.radio_panel_state.coarse_inc1());
-                            update_button(device, 29, state.radio_panel_state.coarse_dec1());
-                            update_button(device, 30, state.radio_panel_state.fine_inc1());
-                            update_button(device, 31, state.radio_panel_state.fine_dec1());
-                            update_button(device, 32, state.radio_panel_state.swap1());
-                            set_range(device, 33..40, false);
+                            update_button(device, state.radio_panel_state.coarse_inc1(), 31);
+                            update_button(device, state.radio_panel_state.coarse_dec1(), 32);
+                            update_button(device, state.radio_panel_state.fine_inc1(), 33);
+                            update_button(device, state.radio_panel_state.fine_dec1(), 34);
+                            update_button(device, state.radio_panel_state.swap1(), 35);
+                            set_range(device, 36..42, false);
                             match state.radio_panel_state.selector2() {
-                                ComSelection::COM1 => update_button(device, 33, true),
-                                ComSelection::COM2 => update_button(device, 34, true),
-                                ComSelection::NAV1 => update_button(device, 35, true),
-                                ComSelection::NAV2 => update_button(device, 36, true),
-                                ComSelection::ADF => update_button(device, 37, true),
-                                ComSelection::DME => update_button(device, 38, true),
-                                ComSelection::XPDR => update_button(device, 39, true),
+                                ComSelection::COM1 => update_button(device, true, 36),
+                                ComSelection::COM2 => update_button(device, true, 37),
+                                ComSelection::NAV1 => update_button(device, true, 38),
+                                ComSelection::NAV2 => update_button(device, true, 39),
+                                ComSelection::ADF => update_button(device, true, 40),
+                                ComSelection::DME => update_button(device, true, 41),
+                                ComSelection::XPDR => update_button(device, true, 42),
                                 ComSelection::Invalid => (),
                             }
-                            update_button(device, 40, state.radio_panel_state.coarse_inc2());
-                            update_button(device, 41, state.radio_panel_state.coarse_dec2());
-                            update_button(device, 42, state.radio_panel_state.fine_inc2());
-                            update_button(device, 43, state.radio_panel_state.fine_dec2());
-                            update_button(device, 44, state.radio_panel_state.swap2());
+                            update_button(device, state.radio_panel_state.coarse_inc2(), 43);
+                            update_button(device, state.radio_panel_state.coarse_dec2(), 44);
+                            update_button(device, state.radio_panel_state.fine_inc2(), 45);
+                            update_button(device, state.radio_panel_state.fine_dec2(), 46);
+                            update_button(device, state.radio_panel_state.swap2(), 47);
                         }
                         if state.switch_panel_initialized {
-                            set_range(device, 45..50, false);
+                            set_range(device, 48..52, false);
                             match state.switch_panel_state.engine_selector() {
-                                EngineSelection::OFF => update_button(device, 45, true),
-                                EngineSelection::RIGHT => update_button(device, 46, true),
-                                EngineSelection::LEFT => update_button(device, 47, true),
-                                EngineSelection::BOTH => update_button(device, 48, true),
-                                EngineSelection::START => update_button(device, 49, true),
+                                EngineSelection::OFF => update_button(device, true, 48),
+                                EngineSelection::RIGHT => update_button(device, true, 49),
+                                EngineSelection::LEFT => update_button(device, true, 50),
+                                EngineSelection::BOTH => update_button(device, true, 51),
+                                EngineSelection::START => update_button(device, true, 52),
                                 EngineSelection::Invalid => (),
                             }
-                            update_button(device, 50, state.switch_panel_state.cowl());
-                            update_button(device, 51, state.switch_panel_state.battery());
-                            update_button(device, 52, state.switch_panel_state.alt());
-                            update_button(device, 53, state.switch_panel_state.avionics());
-                            update_button(device, 54, state.switch_panel_state.fuel_pump());
-                            update_button(device, 55, state.switch_panel_state.de_ice());
-                            update_button(device, 56, state.switch_panel_state.pitot_heat());
-                            update_button(device, 57, state.switch_panel_state.panel_lights());
-                            update_button(device, 58, state.switch_panel_state.beacon_lights());
-                            update_button(device, 59, state.switch_panel_state.navigation_lights());
-                            update_button(device, 60, state.switch_panel_state.strobe_lights());
-                            update_button(device, 61, state.switch_panel_state.taxi_lights());
-                            update_button(device, 62, state.switch_panel_state.landing_lights());
-                            update_button(device, 63, state.switch_panel_state.gear_up());
-                            update_button(device, 64, state.switch_panel_state.gear_down());
+                            update_2way_switch(device, state.switch_panel_state.cowl(), 53, 54);
+                            update_2way_switch(device, state.switch_panel_state.battery(), 55, 56);
+                            update_2way_switch(device, state.switch_panel_state.alt(), 57, 58);
+                            update_2way_switch(device, state.switch_panel_state.avionics(), 59, 60);
+                            update_2way_switch(
+                                device,
+                                state.switch_panel_state.fuel_pump(),
+                                61,
+                                62,
+                            );
+                            update_2way_switch(device, state.switch_panel_state.de_ice(), 63, 64);
+                            update_2way_switch(
+                                device,
+                                state.switch_panel_state.pitot_heat(),
+                                65,
+                                66,
+                            );
+                            update_2way_switch(
+                                device,
+                                state.switch_panel_state.panel_lights(),
+                                67,
+                                67,
+                            );
+                            update_2way_switch(
+                                device,
+                                state.switch_panel_state.beacon_lights(),
+                                69,
+                                70,
+                            );
+                            update_2way_switch(
+                                device,
+                                state.switch_panel_state.navigation_lights(),
+                                71,
+                                72,
+                            );
+                            update_2way_switch(
+                                device,
+                                state.switch_panel_state.strobe_lights(),
+                                73,
+                                74,
+                            );
+                            update_2way_switch(
+                                device,
+                                state.switch_panel_state.taxi_lights(),
+                                75,
+                                76,
+                            );
+                            update_2way_switch(
+                                device,
+                                state.switch_panel_state.landing_lights(),
+                                77,
+                                78,
+                            );
+                            update_3way_switch(
+                                device,
+                                state.switch_panel_state.gear_up(),
+                                state.switch_panel_state.gear_down(),
+                                79,
+                                80,
+                                81,
+                            );
                         }
                         if state.fip_initialized {
-                            update_button(device, 65, state.fip_state.s1());
-                            update_button(device, 66, state.fip_state.s2());
-                            update_button(device, 67, state.fip_state.s3());
-                            update_button(device, 68, state.fip_state.s4());
-                            update_button(device, 69, state.fip_state.s5());
-                            update_button(device, 70, state.fip_state.s6());
-                            update_button(device, 71, state.fip_state.up());
-                            update_button(device, 72, state.fip_state.down());
-                            update_button(device, 73, state.fip_state.left_encoder_inc());
-                            update_button(device, 74, state.fip_state.left_encoder_dec());
-                            update_button(device, 75, state.fip_state.right_encoder_inc());
-                            update_button(device, 76, state.fip_state.right_encoder_dec());
+                            update_button(device, state.fip_state.s1(), 81);
+                            update_button(device, state.fip_state.s2(), 82);
+                            update_button(device, state.fip_state.s3(), 83);
+                            update_button(device, state.fip_state.s4(), 84);
+                            update_button(device, state.fip_state.s5(), 85);
+                            update_button(device, state.fip_state.s6(), 86);
+                            update_button(device, state.fip_state.up(), 87);
+                            update_button(device, state.fip_state.down(), 88);
+                            update_button(device, state.fip_state.left_encoder_inc(), 89);
+                            update_button(device, state.fip_state.left_encoder_dec(), 90);
+                            update_button(device, state.fip_state.right_encoder_inc(), 91);
+                            update_button(device, state.fip_state.right_encoder_dec(), 92);
                         }
                     }
                     match vjoy.update_all_devices() {
