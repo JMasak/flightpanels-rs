@@ -3,7 +3,7 @@ use hidapi::HidApi;
 use std::sync::mpsc::{Receiver, Sender};
 use std::thread;
 
-const ID: (u16, u16) = (0x06A3, 0xA2AE);
+pub const ID: (u16, u16) = (0x06A3, 0xA2AE);
 
 pub struct FlightInstrumentPanel {}
 

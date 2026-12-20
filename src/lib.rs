@@ -1,6 +1,8 @@
 use hidapi::HidApi;
 use std::sync::mpsc;
 use std::sync::mpsc::{Receiver, Sender};
+use rusb::{Device, DeviceHandle, UsbContext};
+use std::time::Duration;
 
 mod flight_instrument_panel;
 mod multi_panel;
@@ -10,6 +12,16 @@ mod switch_panel;
 pub use multi_panel::SettingSelection;
 pub use radio_panel::ComSelection;
 pub use switch_panel::EngineSelection;
+
+const INTERFACE: u8 = 1;
+const ENDPOINT_IN: u8 = 0x81;
+const ENDPOINT_OUT: u8 = 0x02;
+const IMAGE_WIDTH: usize = 320;
+const IMAGE_HEIGHT: usize = 240;
+const BYTES_PER_PIXEL: usize = 3;
+const IMAGE_BYTES: usize = IMAGE_WIDTH * IMAGE_HEIGHT * BYTES_PER_PIXEL;
+const HEADER_BYTES: usize = 44;
+const TIMEOUT: Duration = Duration::from_secs(5);
 
 pub struct Flightpanels {
     api: HidApi,
@@ -135,6 +147,38 @@ impl Flightpanels {
                 println!("FIP not found");
                 None
             } else {
+                if let Ok(context) = rusb::Context::new() {
+                    if let Ok(devices) = context.devices() {
+                        for device in devices.iter() {
+                            if let Ok(descriptor) = device.device_descriptor() {
+                                if descriptor.vendor_id() == flight_instrument_panel::ID.0 || descriptor.product_id() == flight_instrument_panel::ID.0 {
+                                    println!("TADA");
+                                    if let Ok(handle) = device.open() {
+                                        let mut pixels: &[u8] = include_bytes!("../assets/logo.bin");
+                                        handle.claim_interface(INTERFACE).expect("Could not claim device");
+                                        let mut header = [0u8; HEADER_BYTES];
+                                        header[7] = 1;
+                                        header[8..12].copy_from_slice(&(IMAGE_BYTES as u32).to_be_bytes());
+                                        header[20..24].copy_from_slice(&6_u32.to_be_bytes());
+                                        header[24..28].copy_from_slice(&0_u32.to_be_bytes());        //page
+                                        header[28..32].copy_from_slice(&0_u32.to_be_bytes());    // image id
+                                        let mut hdr: &[u8] = &header;
+                                        while !hdr.is_empty() {
+                                            if let Ok(written) = handle.write_bulk(ENDPOINT_OUT, hdr, TIMEOUT) {
+                                                hdr = &hdr[written..];
+                                            }
+                                        }
+                                        while !pixels.is_empty() {
+                                            if let Ok(written) = handle.write_bulk(ENDPOINT_OUT, pixels, TIMEOUT) {
+                                                pixels = &pixels[written..];
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 Some(fip_tx)
             };
             return Some(Flightpanels {

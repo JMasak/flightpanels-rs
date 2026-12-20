@@ -4,8 +4,10 @@
 use flightpanels_rs::{ComSelection, EngineSelection, Flightpanels, InputState, SettingSelection};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
+#[cfg(windows)]
 use vjoy::{ButtonState, Device, VJoy};
 
+#[cfg(windows)]
 fn get_button_state(state: bool) -> ButtonState {
     if state {
         ButtonState::Pressed
@@ -14,15 +16,18 @@ fn get_button_state(state: bool) -> ButtonState {
     }
 }
 
+#[cfg(windows)]
 fn update_button(device: &mut Device, state: bool, button: u8) {
     _ = device.set_button(button, get_button_state(state));
 }
 
+#[cfg(windows)]
 fn update_2way_switch(device: &mut Device, state: bool, button1: u8, button2: u8) {
     _ = device.set_button(button1, get_button_state(state));
     _ = device.set_button(button2, get_button_state(!state));
 }
 
+#[cfg(windows)]
 fn update_3way_switch(
     device: &mut Device,
     state1: bool,
@@ -46,6 +51,7 @@ fn update_3way_switch(
     }
 }
 
+#[cfg(windows)]
 fn set_range(device: &mut Device, buttons: std::ops::Range<i32>, state: bool) {
     for b in buttons {
         if b <= u8::MAX as i32 {
@@ -54,6 +60,7 @@ fn set_range(device: &mut Device, buttons: std::ops::Range<i32>, state: bool) {
     }
 }
 
+#[cfg(windows)]
 fn main() {
     // let mut vjoy = VJoy::from_default_dll_location()?;
     // let steps = 8;
@@ -251,5 +258,12 @@ fn main() {
                 }
             }
         }
+    }
+}
+
+#[cfg(not(windows))]
+fn main() {
+    if let Some(mut fp) = Flightpanels::new() {
+
     }
 }
