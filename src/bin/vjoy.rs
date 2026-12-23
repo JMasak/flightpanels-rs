@@ -3,7 +3,7 @@
 
 use flightpanels_rs::{ComSelection, EngineSelection, Flightpanels, InputState, SettingSelection};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::thread;
+use std::{thread, time};
 #[cfg(windows)]
 use vjoy::{ButtonState, Device, VJoy};
 
@@ -264,6 +264,8 @@ fn main() {
 #[cfg(not(windows))]
 fn main() {
     if let Some(mut fp) = Flightpanels::new() {
-
+        loop {
+            thread::sleep(time::Duration::from_secs(2));
+        }
     }
 }

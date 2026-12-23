@@ -1,7 +1,7 @@
 use hidapi::HidApi;
 use std::sync::mpsc;
 use std::sync::mpsc::{Receiver, Sender};
-use rusb::{Device, DeviceHandle, UsbContext};
+
 use std::time::Duration;
 
 mod flight_instrument_panel;
@@ -137,50 +137,13 @@ impl Flightpanels {
                 } else {
                     Some(switch_tx)
                 };
-            let fip_output = if flight_instrument_panel::FlightInstrumentPanel::receive(
-                &api,
-                tx.clone(),
-                fip_rx,
-            )
-            .is_err()
-            {
-                println!("FIP not found");
-                None
-            } else {
-                if let Ok(context) = rusb::Context::new() {
-                    if let Ok(devices) = context.devices() {
-                        for device in devices.iter() {
-                            if let Ok(descriptor) = device.device_descriptor() {
-                                if descriptor.vendor_id() == flight_instrument_panel::ID.0 || descriptor.product_id() == flight_instrument_panel::ID.0 {
-                                    println!("TADA");
-                                    if let Ok(handle) = device.open() {
-                                        let mut pixels: &[u8] = include_bytes!("../assets/logo.bin");
-                                        handle.claim_interface(INTERFACE).expect("Could not claim device");
-                                        let mut header = [0u8; HEADER_BYTES];
-                                        header[7] = 1;
-                                        header[8..12].copy_from_slice(&(IMAGE_BYTES as u32).to_be_bytes());
-                                        header[20..24].copy_from_slice(&6_u32.to_be_bytes());
-                                        header[24..28].copy_from_slice(&0_u32.to_be_bytes());        //page
-                                        header[28..32].copy_from_slice(&0_u32.to_be_bytes());    // image id
-                                        let mut hdr: &[u8] = &header;
-                                        while !hdr.is_empty() {
-                                            if let Ok(written) = handle.write_bulk(ENDPOINT_OUT, hdr, TIMEOUT) {
-                                                hdr = &hdr[written..];
-                                            }
-                                        }
-                                        while !pixels.is_empty() {
-                                            if let Ok(written) = handle.write_bulk(ENDPOINT_OUT, pixels, TIMEOUT) {
-                                                pixels = &pixels[written..];
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Some(fip_tx)
-            };
+            let fip_output = 
+                if flight_instrument_panel::FlightInstrumentPanel::receive(&api, tx.clone(), fip_rx,).is_err() {
+                    println!("FIP not found");
+                    None
+                } else {
+                    Some(fip_tx)
+                };
             return Some(Flightpanels {
                 api,
                 rx,
